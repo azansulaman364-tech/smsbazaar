@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMSBazaar</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    --blue: #2563eb; --blue2: #3b82f6; --green: #16a34a; --red: #dc2626;
+    --yellow: #f59e0b; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+  .page { display: none; padding: 16px; max-width: 480px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* Header */
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .hello h2 { font-size: 22px; font-weight: 800; }
+  .hello p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .bell { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer; font-size: 18px; }
+  .bell .dot { position: absolute; top: -2px; right: -2px; background: var(--red); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
+
+  /* Blue balance card */
+  .balance-card { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(37,99,235,0.3); margin-bottom: 18px; }
+  .bal-top { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .bal-amt { font-size: 26px; font-weight: 800; }
+  .bal-email { font-size: 12px; opacity: 0.9; }
+  .bal-stats { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 12px; }
+  .bal-stats b { font-size: 14px; display: block; }
+
+  /* Search */
+  .search { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
+  .search input { border: none; outline: none; width: 100%; font-size: 14px; background: transparent; }
+
+  .section-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; }
+
+  /* Platform card */
+  .plat-card { background: #fff; border-radius: 16px; padding: 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border: 1px solid var(--border); cursor: pointer; }
+  .plat-left { display: flex; align-items: center; gap: 12px; }
+  .plat-icon { width: 46px; height: 46px; border-radius: 12px; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .plat-name { font-weight: 700; font-size: 15px; }
+  .plat-price { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .star { font-size: 20px; color: var(--yellow); }
+
+  /* Country screen */
+  .back-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .back-btn { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 700; }
+  .country-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .country-card { background: #fff; border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border: 1px solid var(--border); cursor: pointer; }
+  .country-name { font-weight: 700; font-size: 15px; }
+  .country-sub { font-size: 12px; color: var(--muted); }
+
+  /* Bottom nav */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 480px; margin: 0 auto; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); cursor: pointer; padding: 4px 14px; border-radius: 10px; }
+  .nav-item.active { background: #e0ecff; color: var(--blue); font-weight: 700; }
+  .nav-item span.ic { font-size: 18px; }
+
+  /* Buttons & forms */
+  .btn { width: 100%; background: var(--blue); color: #fff; font-weight: 700; padding: 13px; border: none; border-radius: 12px; cursor: pointer; font-size: 14px; margin-top: 10px; }
+  .btn.green { background: var(--green); }
+  .btn.red { background: var(--red); }
+  .btn.gray { background: #e2e8f0; color: #0f172a; }
+  .input-box { width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 8px; outline: none; }
+  .label { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 12px; display: block; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .qr-box { text-align: center; padding: 14px; }
+  .qr-box img { width: 200px; height: 200px; object-fit: contain; border-radius: 10px; }
+  .qr-placeholder { width: 200px; height: 200px; margin: 0 auto; border: 2px dashed var(--border); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .pill-green { background: #dcfce7; color: #16a34a; }
+  .pill-yellow { background: #fef3c7; color: #b45309; }
+  .pill-red { background: #fee2e2; color: #dc2626; }
+  .hidden { display: none !important; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .link { color: var(--blue); cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN PAGE ================= -->
+<div class="page" id="pageLogin">
+  <div class="topbar"><div class="hello"><h2>SMSBazaar</h2><p>Login to continue</p></div></div>
+  <div class="card">
+    <label class="label">Email</label>
+    <input class="input-box" id="loginEmail" type="email" placeholder="Enter email">
+    <label class="label">Password</label>
+    <input class="input-box" id="loginPass" type="password" placeholder="Enter password">
+    <button class="btn" onclick="doLogin()">Login</button>
+    <button class="btn gray" onclick="showPage('pageRegister')">Create Account</button>
+    <p class="muted center" style="margin-top:10px;">Admin login: ms32967984646@gmail.com / Rafay123</p>
+  </div>
+</div>
+
+<!-- ================= REGISTER PAGE ================= -->
+<div class="page" id="pageRegister">
+  <div class="topbar"><div class="hello"><h2>Create Account</h2><p>SMSBazaar</p></div></div>
+  <div class="card">
+    <label class="label">Email</label>
+    <input class="input-box" id="regEmail" type="email" placeholder="Enter email">
+    <label class="label">Password</label>
+    <input class="input-box" id="regPass" type="password" placeholder="Enter password">
+    <button class="btn" onclick="doRegister()">Sign Up</button>
+    <button class="btn gray" onclick="showPage('pageLogin')">Back to Login</button>
+  </div>
+</div>
+
+<!-- ================= HOME PAGE ================= -->
+<div class="page" id="pageHome">
+  <div class="topbar">
+    <div class="hello"><h2 id="helloName">Hi, User!</h2><p>Let's get your number</p></div>
+    <div class="bell" onclick="showPage('pageDeposit')">🔔<span class="dot" id="pendingDot">0</span></div>
+  </div>
+
+  <div class="balance-card">
+    <div class="bal-top">
+      <div class="avatar">👤</div>
+      <div>
+        <div class="bal-amt" id="homeBalance">0 PKR</div>
+        <div class="bal-email" id="homeEmail">-</div>
+      </div>
+    </div>
+    <div class="bal-stats">
+      <div>Total Orders <b id="homeOrders">0</b></div>
+      <div>Success Rate <b>29%</b></div>
+    </div>
+  </div>
+
+  <div class="search">🔍<input placeholder="Search platforms" disabled value="WhatsApp"></div>
+
+  <div class="section-title">Platforms</div>
+  <div class="plat-card" onclick="showPage('pageCountries')">
+    <div class="plat-left">
+      <div class="plat-icon">🟢</div>
+      <div><div class="plat-name">WhatsApp</div><div class="plat-price">From 170 PKR</div></div>
+    </div>
+    <div class="star">★</div>
+  </div>
+
+  <button class="btn" onclick="showPage('pageDeposit')">+ Deposit USDT (Binance)</button>
+
+  <div class="bottom-nav">
+    <div class="nav-item active"><span class="ic">🏠</span>Home</div>
+    <div class="nav-item" onclick="showPage('pageOrders')"><span class="ic">📦</span>Orders</div>
+    <div class="nav-item" onclick="showPage('pageDeposit')"><span class="ic">💳</span>Deposit</div>
+    <div class="nav-item" onclick="doLogout()"><span class="ic">👤</span>Logout</div>
+  </div>
+</div>
+
+<!-- ================= COUNTRIES PAGE ================= -->
+<div class="page" id="pageCountries">
+  <div class="back-row"><button class="back-btn" onclick="showPage('pageHome')">← Back</button></div>
+  <div class="country-head"><div class="plat-icon">🟢</div><div><div class="plat-name">WhatsApp</div><div class="muted">Select a country</div></div></div>
+  <div class="search">🔍<input placeholder="Search country"></div>
+
+  <div class="country-card" onclick="buyNumber('Indonesia')">
+    <div><div class="country-name">🇮🇩 Indonesia</div><div class="country-sub">170 PKR</div></div><div>›</div>
+  </div>
+  <div class="country-card" onclick="buyNumber('Philippines')">
+    <div><div class="country-name">🇵🇭 Philippines</div><div class="country-sub">170 PKR</div></div><div>›</div>
+  </div>
+  <div class="country-card" onclick="buyNumber('Thailand')">
+    <div><div class="country-name">🇹🇭 Thailand</div><div class="country-sub">170 PKR</div></div><div>›</div>
+  </div>
+</div>
+
+<!-- ================= DEPOSIT PAGE ================= -->
+<div class="page" id="pageDeposit">
+  <div class="back-row"><button class="back-btn" onclick="showPage('pageHome')">← Back</button></div>
+  <h2 style="font-size:20px;margin-bottom:12px;">Deposit USDT (Binance)</h2>
+  <div class="card">
+    <div class="qr-box">
+      <!-- Yahan apna Binance QR screenshot upload karke path daalein -->
+      <img src="binance-qr.png" onerror="this.style.display='none';document.getElementById('qrFallback').style.display='flex';">
+      <div id="qrFallback" class="qr-placeholder" style="display:none;">Upload binance-qr.png</div>
+    </div>
+    <p class="center" style="font-weight:800;">Binance ID: 960771503</p>
+    <p class="center muted">Name: mrdavid329</p>
+    <p class="center" style="margin-top:8px;font-weight:700;">Rate: 1 USDT = 280 PKR</p>
+  </div>
+  <div class="card">
+    <label class="label">USDT Amount Sent</label>
+    <input class="input-box" id="depAmount" type="number" placeholder="e.g. 10">
+    <label class="label">Transaction ID / Ref</label>
+    <input class="input-box" id="depTx" placeholder="TxID">
+    <label class="label">Payment Screenshot</label>
+    <input class="input-box" id="depShot" type="file" accept="image/*">
+    <button class="btn" onclick="submitDeposit()">Submit Deposit Request</button>
+  </div>
+</div>
+
+<!-- ================= ORDERS PAGE ================= -->
+<div class="page" id="pageOrders">
+  <div class="back-row"><button class="back-btn" onclick="showPage('pageHome')">← Back</button></div>
+  <h2 style="font-size:20px;margin-bottom:12px;">My Orders</h2>
+  <div id="ordersList"></div>
+</div>
+
+<!-- ================= ADMIN PANEL ================= -->
+<div class="page" id="pageAdmin">
+  <div class="topbar"><div class="hello"><h2>Admin Panel</h2><p>Deposits Approval</p></div><button class="back-btn" onclick="doLogout()">Logout</button></div>
+  <div id="adminPending"></div>
+</div>
+
+<!-- ================= NUMBER SCREEN ================= -->
+<div class="page" id="pageNumber">
+  <div class="back-row"><button class="back-btn" onclick="showPage('pageCountries')">← Back</button></div>
+  <h2 style="font-size:20px;margin-bottom:12px;" id="numberTitle">WhatsApp Number</h2>
+  <div class="card center">
+    <p class="muted">Purchase Successful!</p>
+    <p style="font-size:22px;font-weight:800;margin:10px 0;" id="numberValue">+62 812 3456 7890</p>
+    <p class="muted">OTP aane par refresh karein</p>
+  </div>
+</div>
+
+<script>
+  const DB = {
+    users: JSON.parse(localStorage.getItem('smsbazaar_users') || '[]'),
+    session: JSON.parse(localStorage.getItem('smsbazaar_session') || 'null'),
+    deposits: JSON.parse(localStorage.getItem('smsbazaar_deposits') || '[]'),
+    orders: JSON.parse(localStorage.getItem('smsbazaar_orders') || '[]')
+  };
+  const ADMIN_EMAIL = 'ms32967984646@gmail.com';
+  const ADMIN_PASS = 'Rafay123';
+  const USDT_RATE = 280;
+  const WHATSAPP_PRICE = 170;
+
+  function save() {
+    localStorage.setItem('smsbazaar_users', JSON.stringify(DB.users));
+    localStorage.setItem('smsbazaar_session', JSON.stringify(DB.session));
+    localStorage.setItem('smsbazaar_deposits', JSON.stringify(DB.deposits));
+    localStorage.setItem('smsbazaar_orders', JSON.stringify(DB.orders));
+  }
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'pageHome') renderHome();
+    if (id === 'pageAdmin') renderAdmin();
+    if (id === 'pageOrders') renderOrders();
+  }
+
+  function doRegister() {
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPass').value.trim();
+    if (!email || !pass) return alert('Email & Password daalein');
+    if (DB.users.find(u => u.email.toLowerCase() === email.toLowerCase())) return alert('Ye email already registered hai');
+    const user = { email, password: pass, balance: 0, orders: 0 };
+    DB.users.push(user);
+    DB.session = user;
+    save();
+    alert('Account ban gaya! Login ho raha hai...');
+    showPage('pageHome');
+  }
+
+  function doLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value.trim();
+    if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
+      DB.session = { email, password: pass, isAdmin: true };
+      save();
+      showPage('pageAdmin');
+      return;
+    }
+    const user = DB.users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === pass);
+    if (!user) return alert('Galat email ya password!');
+    DB.session = user;
+    save();
+    showPage('pageHome');
+  }
+
+  function doLogout() {
+    DB.session = null;
+    save();
+    showPage('pageLogin');
+  }
+
+  function currentUser() {
+    if (!DB.session) return null;
+    return DB.users.find(u => u.email.toLowerCase() === DB.session.email.toLowerCase());
+  }
+
+  function renderHome() {
+    const u = currentUser();
+    if (!u) { showPage('pageLogin'); return; }
+    document.getElementById('helloName').innerText = 'Hi, ' + u.email.split('@')[0] + '!';
+    document.getElementById('homeBalance').innerText = u.balance.toLocaleString() + ' PKR';
+    document.getElementById('homeEmail').innerText = u.email;
+    document.getElementById('homeOrders').innerText = u.orders || 0;
+    const pending = DB.deposits.filter(d => d.email === u.email && d.status === 'Pending').length;
+    document.getElementById('pendingDot').innerText = pending;
+  }
+
+  function submitDeposit() {
+    const u = currentUser();
+    if (!u) return;
+    const amt = Number(document.getElementById('depAmount').value);
+    const tx = document.getElementById('depTx').value.trim();
+    const file = document.getElementById('depShot').files[0];
+    if (!amt || amt <= 0) return alert('USDT amount daalein');
+    if (!tx) return alert('Transaction ID daalein');
+    if (!file) return alert('Screenshot upload karein');
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      DB.deposits.unshift({
+        id: 'DEP' + Date.now(),
+        email: u.email,
+        usdt: amt,
+        pkr: amt * USDT_RATE,
+        tx: tx,
+        shot: reader.result,
+        status: 'Pending',
+        date: new Date().toLocaleString()
+      });
+      save();
+      alert('Deposit request submit ho gayi! Admin approve karega to coins add honge.');
+      showPage('pageHome');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderAdmin() {
+    const box = document.getElementById('adminPending');
+    box.innerHTML = '';
+    const pending = DB.deposits.filter(d => d.status === 'Pending');
+    if (!pending.length) {
+      box.innerHTML = '<div class="card center muted">Koi pending deposit nahi hai.</div>';
+      return;
+    }
+    pending.forEach(d => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <p style="font-weight:800;">${d.email}</p>
+        <p class="muted">${d.date}</p>
+        <p style="margin-top:6px;">USDT: <b>${d.usdt}</b> → PKR: <b>${d.pkr}</b></p>
+        <p class="muted">TxID: ${d.tx}</p>
+        <img src="${d.shot}" style="width:100%;max-height:220px;object-fit:contain;margin-top:8px;border-radius:8px;border:1px solid #e2e8f0;">
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn green" onclick="approveDeposit('${d.id}')">Approve</button>
+          <button class="btn red" onclick="rejectDeposit('${d.id}')">Reject</button>
+        </div>
+      `;
+      box.appendChild(div);
+    });
+  }
+
+  function approveDeposit(id) {
+    const d = DB.deposits.find(x => x.id === id);
+    if (!d || d.status !== 'Pending') return;
+    const u = DB.users.find(x => x.email.toLowerCase() === d.email.toLowerCase());
+    if (!u) return alert('User nahi mila');
+    u.balance += d.pkr;
+    d.status = 'Approved';
+    save();
+    renderAdmin();
+    alert('Approve ho gaya! ' + d.pkr + ' PKR coins add ho gaye.');
+  }
+
+  function rejectDeposit(id) {
+    const d = DB.deposits.find(x => x.id === id);
+    if (!d) return;
+    d.status = 'Rejected';
+    save();
+    renderAdmin();
+  }
+
+  function buyNumber(country) {
+    const u = currentUser();
+    if (!u) return;
+    if (u.balance < WHATSAPP_PRICE) {
+      alert('Balance kam hai! Pehle Deposit USDT karein.');
+      showPage('pageDeposit');
+      return;
+    }
+    u.balance -= WHATSAPP_PRICE;
+    u.orders = (u.orders || 0) + 1;
+    const order = {
+      id: 'ORD' + Date.now(),
+      email: u.email,
+      country: country,
+      price: WHATSAPP_PRICE,
+      status: 'Pending Number'
+    };
+    DB.orders.unshift(order);
+    save();
+    document.getElementById('numberTitle').innerText = 'WhatsApp - ' + country;
+    document.getElementById('numberValue').innerText = 'Number assigned soon...';
+    showPage('pageNumber');
+  }
+
+  function renderOrders() {
+    const u = currentUser();
+    const box = document.getElementById('ordersList');
+    box.innerHTML = '';
+    const list = DB.orders.filter(o => u && o.email === u.email);
+    if (!list.length) { box.innerHTML = '<div class="card center muted">Koi order nahi.</div>'; return; }
+    list.forEach(o => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `<p style="font-weight:700;">${o.country} — ${o.price} PKR</p><p class="muted">${o.id}</p><span class="pill pill-yellow">${o.status}</span>`;
+      box.appendChild(div);
+    });
+  }
+
+  // Auto start
+  window.onload = () => {
+    if (!DB.users.find(u => u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase())) {
+      DB.users.push({ email: ADMIN_EMAIL, password: ADMIN_PASS, balance: 0, orders: 0, isAdmin: true });
+      save();
+    }
+    if (DB.session && DB.session.email === ADMIN_EMAIL) showPage('pageAdmin');
+    else if (DB.session) showPage('pageHome');
+    else showPage('pageLogin');
+  };
+</script>
+</body>
+</html>
